@@ -139,7 +139,7 @@ export const TextoAnimado: React.FC<{ capa: Capa; ctx: Ctx }> = ({ capa, ctx }) 
     case "cinetica": {
       const ws = texto.split(/\s+/).filter(Boolean);
       const d = (L * 0.88) / Math.max(1, ws.length);
-      const k = Math.min(ws.length - 1, Math.floor(s / d));
+      const k = Math.max(0, Math.min(ws.length - 1, Math.floor(s / d)));
       const sk = s - k * d;
       const w = ws[k];
       const tam = Math.min(num(capa.tamano, 300), (W - 80) / Math.max(1, w.length * 0.5));
