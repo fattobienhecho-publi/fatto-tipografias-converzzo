@@ -33,7 +33,39 @@ def con_whisper(audio):
     return palabras
 
 
+PARAKEET_URL = "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8.tar.bz2"
+ARCHIVOS_PARAKEET = ["encoder.int8.onnx", "decoder.int8.onnx", "joiner.int8.onnx", "tokens.txt"]
+
+
+def asegurar_sherpa():
+    """Instala sherpa-onnx si no está (la primera vez)."""
+    try:
+        import sherpa_onnx  # noqa: F401
+    except ImportError:
+        print("Instalando sherpa-onnx (solo la primera vez)...", file=sys.stderr)
+        subprocess.run([sys.executable, "-m", "pip", "install", "-q", "sherpa-onnx"], check=True)
+
+
+def asegurar_modelo_parakeet():
+    """Baja el modelo Parakeet v3 desde GitHub si no está en la carpeta (solo la primera vez)."""
+    if all(os.path.exists(os.path.join(PARAKEET, f)) for f in ARCHIVOS_PARAKEET):
+        return
+    import tarfile, tempfile, urllib.request
+    padre = os.path.dirname(PARAKEET)
+    os.makedirs(padre, exist_ok=True)
+    print("Bajando el modelo Parakeet v3 desde GitHub (unos 480 MB, solo la primera vez)...", file=sys.stderr)
+    with tempfile.TemporaryDirectory() as tmp:
+        destino = os.path.join(tmp, "modelo.tar.bz2")
+        urllib.request.urlretrieve(PARAKEET_URL, destino)
+        with tarfile.open(destino, "r:bz2") as tar:
+            tar.extractall(padre)
+    if not all(os.path.exists(os.path.join(PARAKEET, f)) for f in ARCHIVOS_PARAKEET):
+        raise RuntimeError(f"El modelo Parakeet no quedó completo en {PARAKEET}")
+
+
 def con_parakeet(audio):
+    asegurar_sherpa()
+    asegurar_modelo_parakeet()
     import sherpa_onnx
     d = PARAKEET
     rec = sherpa_onnx.OfflineRecognizer.from_transducer(
